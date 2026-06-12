@@ -20,6 +20,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock, patch
 
+import pytest
 import yaml
 
 
@@ -204,3 +205,57 @@ def test_load_examples_from_configs_defaults(
         force_data=False,
     )
     mock_command.run.assert_called_once()
+
+
+@patch("superset.examples.utils.ImportExamplesCommand")
+def test_load_configs_from_directory_strips_type_key(
+    mock_command_cls: MagicMock,
+) -> None:
+    """Metadata containing a 'type' key must have it removed before import."""
+    from superset.examples.utils import load_configs_from_directory
+
+    mock_command = MagicMock()
+    mock_command_cls.return_value = mock_command
+
+    with TemporaryDirectory() as tmpdir:
+        root = Path(tmpdir)
+        (root / "metadata.yaml").write_text(
+            yaml.dump({"type": "Dashboard", "version": "1.0.0"})
+        )
+        load_configs_from_directory(root)
+
+    call_args = mock_command_cls.call_args
+    metadata_raw = call_args[0][0]["metadata.yaml"]
+    metadata = yaml.safe_load(metadata_raw)
+    assert "type" not in metadata
+    assert metadata["version"] == "1.0.0"
+
+
+@patch("superset.examples.utils.ImportExamplesCommand")
+def test_load_configs_from_directory_uses_safe_loader(
+    mock_command_cls: MagicMock,
+) -> None:
+    """Metadata YAML is parsed with SafeLoader, rejecting unsafe constructs."""
+    from superset.examples.utils import load_configs_from_directory
+
+    mock_command_cls.return_value = MagicMock()
+
+    with TemporaryDirectory() as tmpdir:
+        root = Path(tmpdir)
+        (root / "metadata.yaml").write_text("version: '1.0.0'\n")
+        load_configs_from_directory(root)
+
+    call_args = mock_command_cls.call_args
+    metadata = yaml.safe_load(call_args[0][0]["metadata.yaml"])
+    assert metadata == {"version": "1.0.0"}
+
+
+def test_load_configs_from_directory_rejects_non_mapping_metadata() -> None:
+    """Non-mapping metadata (e.g. a list) must raise ValueError."""
+    from superset.examples.utils import load_configs_from_directory
+
+    with TemporaryDirectory() as tmpdir:
+        root = Path(tmpdir)
+        (root / "metadata.yaml").write_text("- item1\n- item2\n")
+        with pytest.raises(ValueError, match="Expected mapping.*got list"):
+            load_configs_from_directory(root)
