@@ -1153,6 +1153,7 @@ const DatasetList: FunctionComponent<DatasetListProps> = ({
           />
         </Tooltip>
       ),
+      'aria-label': t('Import %s', datasetsLabelLower()),
       buttonStyle: 'link',
       onClick: openDatasetImportModal,
     });

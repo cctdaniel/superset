@@ -71,12 +71,7 @@ afterEach(async () => {
 test('typing in search updates the input value correctly', async () => {
   renderDatasetList(mockAdminUser);
 
-  await waitFor(() => {
-    expect(screen.getByTestId('search-filter-container')).toBeInTheDocument();
-  });
-
-  const searchContainer = screen.getByTestId('search-filter-container');
-  const searchInput = within(searchContainer).getByRole('textbox');
+  const searchInput = await screen.findByRole('textbox', { name: /name/i });
 
   // Type search query
   await userEvent.type(searchInput, 'sales');
@@ -90,12 +85,7 @@ test('typing in search updates the input value correctly', async () => {
 test('typing in search triggers debounced API call with search filter', async () => {
   renderDatasetList(mockAdminUser);
 
-  await waitFor(() => {
-    expect(screen.getByTestId('search-filter-container')).toBeInTheDocument();
-  });
-
-  const searchContainer = screen.getByTestId('search-filter-container');
-  const searchInput = within(searchContainer).getByRole('textbox');
+  const searchInput = await screen.findByRole('textbox', { name: /name/i });
 
   // Record initial API calls
   const initialCallCount = fetchMock.callHistory.calls(
