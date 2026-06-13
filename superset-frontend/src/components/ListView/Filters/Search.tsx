@@ -92,6 +92,7 @@ function SearchFilter(
       <Input
         allowClear
         data-test="filters-search"
+        aria-label={Header}
         placeholder={t('Type a value')}
         autoComplete={autoComplete}
         name={name}
